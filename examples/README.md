@@ -1,6 +1,7 @@
 # rgen examples
 
-Every file here runs as-is. Flags go **before** the output file (rgen parses POSIX-style).
+Every file here runs as-is. Flags go **before** the output file (rgen parses POSIX-style and
+stops with an error on a flag after it).
 
 ## Flat tables (free)
 
@@ -14,6 +15,9 @@ rgen run -n 5000 -p "first_name('es') as nombre;last_name('es') as apellido;coun
 # Web logs with realistic noise (3% of cells get nulls, casing, truncation...)
 rgen run -n 10000 --impurity-profile realistic -p "timestamp('2025-01-01','2025-12-31') as ts;ip4;http_method;http_status_code;internet_browser" logs.json
 
+# One column depending on another: sql: expressions see earlier columns
+rgen run -n 2000 -p "weighted(['free','pro','enterprise'],[70,25,5]) as plan;sql:CASE plan WHEN 'free' THEN 0 WHEN 'pro' THEN 49 ELSE 499 END as mrr" plans.csv
+
 # Product-analytics events from a built-in preset
 rgen run -n 5000 --template events events.csv
 
@@ -23,11 +27,14 @@ rgen run --preview -p "iban;bank_name;currency_code"
 
 ## Relational and simulations
 
+In config mode `.duckdb`/`.sqlite` is one database file; `x.parquet`, `x.json` or any other
+path is a folder with one file per table.
+
 | File | Mode | Run |
 |---|---|---|
 | `shop.toml` | 2 tables, foreign key, lognormal order amounts | `rgen run --config shop.toml shop.duckdb` |
-| `sensors.toml` | timeseries: 50 sensors × hourly, random-walk temperature | `rgen run --config sensors.toml readings.duckdb` |
-| `subscriptions.toml` | state machine: trial → paid → churned event log | `rgen run --config subscriptions.toml events.csv` |
+| `sensors.toml` | timeseries: 50 sensors × hourly, random-walk temperature, daily power cycle, derived alert | `rgen run --config sensors.toml readings.duckdb` |
+| `subscriptions.toml` | state machine: trial → paid → churned event log | `rgen run --config subscriptions.toml events.duckdb` |
 
 ## Digital twin
 

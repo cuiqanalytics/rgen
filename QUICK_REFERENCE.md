@@ -10,15 +10,15 @@
 | `rgen twin [--scale X] [--impurity-profile P] [--save-profile F] SOURCE OUTPUT` | Profile + generate in one step |
 | `rgen scenarios SCENARIOS.toml OUTPUT_DIR` | Generate variants of a base config |
 | `rgen templates [NAME]` | List or print built-in TOML templates (`users`, `orders`, `events`...) |
-| `rgen init [--template NAME]` | Scaffold a TOML config |
+| `rgen init [-t NAME] [FILE]` | Write a TOML config from a template, or interactively |
 | `rgen ui [--port N] [--no-open]` | Visual editor in your browser at `http://localhost:7842/ui` (listens on 127.0.0.1 only) |
-| `rgen serve [--port N]` | Same server on 0.0.0.0, for the HTTP API (`/api/providers`, `/api/preview`, `/api/run`) |
+| `rgen serve [--port N]` | Same server on 0.0.0.0, for the HTTP API (`/api/providers`, `/api/templates`, `/api/preview`, `/api/run`) |
 | `rgen ask "REQUEST"` | Natural language → data (needs `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`) |
 | `rgen packs list\|install\|info\|remove` | Manage data packs (`install` takes a pack name or a `.rgenpack` file) |
 | `rgen license install KEY` | Install a license that unlocks data packs (stored in `~/.cuiq/license.json`) |
 | `rgen templates PACK/NAME` | Print a data pack's ready-made config, e.g. `fintech/card-transactions` |
 
-All flags go **before** positional arguments.
+All flags go **before** positional arguments; rgen stops with an error on a flag after one.
 
 ## `rgen run` flags
 
@@ -26,8 +26,9 @@ All flags go **before** positional arguments.
 |---|---|
 | `-n, --number N` | Rows to generate (default 100) |
 | `-p, --providers "a;b;c"` | Semicolon-separated providers, with optional `(args)` and `as alias` |
+| `-l, --locale es` | Spanish `first_name`, `last_name`, `job_title`, `country` |
 | `-c, --config FILE.toml` | Multi-table / timeseries / state-machine config |
-| `-s, --seed X` | Reproducible output, X in [-1, 1] |
+| `-s, --seed X` | Reproducible output (any number; seeded runs use one DuckDB thread) |
 | `--preview` / `--preview-rows N` | Print a sample table instead of writing a file |
 | `--template events` | Built-in column preset |
 | `--impurity X` | Fraction of cells to corrupt (0–1) |
@@ -38,8 +39,9 @@ All flags go **before** positional arguments.
 ## Output formats
 
 The format is picked from the extension: `.csv` `.json` `.parquet` `.xlsx` (≤ ~1M rows).
-For configs, use `.duckdb` / `.db` (DuckDB) or `.sqlite`. Any other path becomes a
-directory with one CSV per table.
+For configs, `.duckdb` / `.db` (DuckDB) and `.sqlite` are single files. `x.parquet` and
+`x.json` become folders with one Parquet / JSON file per table, and any other path is a
+folder with one CSV per table.
 
 ## Provider syntax
 
@@ -50,6 +52,8 @@ first_name('es')                         locale
 email_from_name(first_name,last_name)    computed from earlier columns
 company as employer                      alias
 weighted(['free','pro'],[80,20])         weighted choice
+sql:CASE plan WHEN 'pro' THEN 49 ELSE 0 END as mrr
+                                         raw DuckDB SQL; may use other columns by name
 ```
 
 ## Providers

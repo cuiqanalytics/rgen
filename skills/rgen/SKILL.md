@@ -7,8 +7,9 @@ description: Use when the user wants fake, synthetic, mock, seed or test data �
 
 rgen is a DuckDB-powered synthetic data generator (single Linux binary, or the
 `ghcr.io/cuiqanalytics/rgen` Docker image). Output format comes from the output file's
-extension: `.csv` `.json` `.parquet` `.xlsx` for one table; `.duckdb`/`.db`/`.sqlite` or a
-directory for multi-table configs.
+extension: `.csv` `.json` `.parquet` `.xlsx` for one table. For multi-table configs,
+`.duckdb`/`.db`/`.sqlite` is one database file. `x.parquet` / `x.json` / anything else is a
+folder with one Parquet / JSON / CSV file per table.
 
 ## Pick the mode first
 
@@ -69,22 +70,34 @@ rgen run -n 1000 -p "uuid;first_name;last_name;email_from_name(first_name,last_n
 
 - **Arguments**: `int(18,90)`, `price(5,500)`, `choice(['free','pro'])`,
   `weighted(['a','b'],[80,20])`, `date('2025-01-01','2025-12-31','%Y-%m-%d')`.
-- **Locale** goes in the argument: `first_name('es')`, `country('es')`,
-  `job_title('es')`. (The global `-l` flag does not localize names.)
+- **Locale**: `-l es` localizes `first_name`, `last_name`, `job_title` and `country`; or
+  per column: `first_name('es')`, `country('es')`, `job_title('es')`.
 - **Alias**: `provider as column_name`.
 - **Dependent columns** reference earlier columns by name:
   `email_from_name(first_name,last_name)`, `city_from_zip(zip_code)`,
   `state_from_zip(zip_code)`.
+- **Raw SQL**: `sql:<expr> as name` runs any DuckDB expression and can use other columns by
+  name: `sql:CASE plan WHEN 'pro' THEN 49 ELSE 0 END as mrr`,
+  `sql:rand_weighted(['active','churned'], CASE plan WHEN 'free' THEN [60,40] ELSE [90,10] END) as status`.
+  This is how to make one column depend on another without a TOML config.
+- **Per-entity attributes**: with a small ID pool (`int(1,5000) as user_id`), derive fixed
+  attributes from a hash so every row of a user agrees:
+  `sql:CASE WHEN hash(user_id::VARCHAR || ':exp') % 2 = 0 THEN 'control' ELSE 'treatment' END as variant`.
+  Use a different suffix per attribute; `hash(user_id, 'x')` with two arguments shares low
+  bits across attributes and correlates them.
 - **Dirty data**: `--impurity-profile clean|realistic|noisy|dirty|chaotic` (0, 3, 10, 25,
   50% of cells) or `--impurity 0.05`. Corruptions are type-aware (nulls, casing,
   truncation, bad emails, outliers, wrong date formats).
-- **Reproducible**: `-s 0.42` — the seed must be between -1 and 1.
+- **Reproducible**: `-s 42` (any number). Seeded runs use one DuckDB thread, so they are
+  slightly slower.
 - **Presets**: `--template events` (analytics events with JSON properties).
 - **Custom providers**: `--external-udf my_macros.sql` loads DuckDB macros named
-  `rand_<name>`, usable as `<name>` in `-p`.
+  `rand_<name>`, usable as `<name>` in `-p`. Macros may take arguments, including another
+  column: `sla_hours(priority)`. A macro that uses an argument twice evaluates it twice. To
+  reuse one random value, bind it once: `list_transform([rand_int(1,9)], lambda x: ...)[1]`.
 
-**Flags before positional args** — rgen parses POSIX-style. `rgen run out.csv -n 10`
-silently ignores `-n`; write `rgen run -n 10 out.csv`.
+**Flags before positional args**: rgen parses POSIX-style, so write `rgen run -n 10 out.csv`.
+`rgen run out.csv -n 10` stops with an error.
 
 ## TOML configs (relational)
 
@@ -93,7 +106,7 @@ silently ignores `-n`; write `rgen run -n 10 out.csv`.
 name = "customers"
 rows = 2000
     [tables.columns]
-    customer_id = { provider = "uuid", primary_key = true }
+    customer_id = { provider = "uuid" }
     name        = { provider = "name" }
     country     = { provider = "choice", distribution = "weighted", params = { values = ["US", "UK", "DE"], weights = [0.6, 0.25, 0.15] } }
 
@@ -101,8 +114,9 @@ rows = 2000
 name = "orders"
 rows = 20000
     [tables.columns]
-    order_id    = { provider = "uuid", primary_key = true }
-    customer_id = { provider = "choice", reference = "customers.customer_id" }
+    order_id    = { provider = "uuid" }
+    customer_id = { reference = "customers.customer_id" }
+    country     = { derived = "(SELECT c.country FROM customers c WHERE c.customer_id = orders.customer_id)" }
     ordered_at  = { provider = "date", params = { from = "2025-01-01", to = "2025-12-31" } }
     amount      = { provider = "amount", distribution = "lognormal", params = { min = 5, max = 2000, median = 60, std_dev = 40 } }
 ```
@@ -115,7 +129,11 @@ Structure rules (breaking these causes parse errors):
 - Foreign key: `reference = "table.column"` on the child column. Tables are generated in
   dependency order, so file order doesn't matter, but cycles are an error.
 - `derived = "<DuckDB SQL over sibling columns>"` instead of `provider` for computed
-  columns, e.g. `total = { derived = "round(qty * unit_price, 2)" }`.
+  columns, e.g. `total = { derived = "round(qty * unit_price, 2)" }`. It can call `rand_*`
+  macros and read other generated tables through a subquery (as `country` above). That
+  table is then generated first. This is how a child row inherits a parent's attributes.
+  Two separate `reference` columns into the same parent each pick an independent random
+  row, so they won't match.
 - `int` + a distribution yields whole numbers; `amount`/`price` + a distribution are
   rounded to cents; `float` is left unrounded.
 
@@ -129,9 +147,12 @@ Distributions (`distribution = ...` plus `params`):
 | `uniform` | `min`, `max` |
 | `exponential` | `lambda`, `min`, `max` |
 | `poisson` | `lambda` |
-| `pareto` | `min`, `max`, `alpha` (long tail: popularity, wealth) |
+| `pareto` | `xmin` (smallest value), `alpha`, optional `max` (long tail: popularity, wealth) |
 
-`min`/`max` of 0 mean "no bound", not "clamp to zero".
+`bounds = "truncate"` in `params` redraws out-of-range values instead of clamping them onto
+`min`/`max`. Beta, gamma, Weibull and Zipf are providers, not distributions
+(`{ provider = "beta", params = { alpha = 2, beta = 5 } }`). An unknown `distribution` is an
+error.
 
 Full key reference, `mode = "timeseries"`, `mode = "state_machine"`, `[[attach]]` for
 external databases/files, external lookups, custom providers and `rgen scenarios`:
@@ -164,7 +185,8 @@ Paths must be inside the mounted directory.
 - Guessing provider names (`email_address`, `full_name`) — check `rgen providers`.
 - `rand_` prefix in `-p` or in TOML `provider` — drop it.
 - Flags after the output file.
-- A seed like `-s 42` — must be in [-1, 1].
-- A match-lookup `match_local` that is a `derived` column, or whose name also exists as a
-  column in the referenced table (it silently self-matches) — see the reference.
+- Two `reference` columns into one parent, expecting them to agree; use a derived
+  subquery for the second.
+- Drawing a per-entity attribute (plan, variant, device) per row with a pool of IDs; derive
+  it from a hash of the ID.
 - Expecting `.xlsx` beyond ~1M rows (Excel's limit).

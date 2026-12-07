@@ -83,7 +83,8 @@ Prefer clicking? `rgen ui` opens a visual editor at `http://localhost:7842/ui`: 
 providers, add columns, preview rows, save the file. `--port N` changes the port,
 `--no-open` skips opening the browser.
 
-**Flags go before the output file** (`rgen run -n 10 out.csv`, not `rgen run out.csv -n 10`).
+**Flags go before the output file** (`rgen run -n 10 out.csv`, not `rgen run out.csv -n 10`;
+rgen stops with an error on the second form).
 
 ### Provider strings
 
@@ -94,8 +95,9 @@ providers, add columns, preview rows, save the file. `--port N` changes the port
 | `email_from_name(first_name,last_name)` | A column computed from earlier columns |
 | `company as employer` | Your own column names |
 | `weighted(['free','pro'],[80,20])` | Category mixes |
+| `sql:CASE plan WHEN 'pro' THEN 49 ELSE 0 END as mrr` | Any DuckDB expression, using other columns by name |
 | `--impurity-profile realistic` | 3% of cells get realistic problems: nulls, casing, truncation, broken emails, outliers |
-| `-s 0.42` | Reproducible output (seed in [-1, 1]) |
+| `-s 42` | Reproducible output (any number) |
 | `--external-udf my.sql` | Your own DuckDB macros as providers |
 
 Full list: **[QUICK_REFERENCE.md](QUICK_REFERENCE.md)**.
@@ -120,7 +122,8 @@ name = "orders"
 rows = 20000
     [tables.columns]
     order_id    = { provider = "uuid", primary_key = true }
-    customer_id = { provider = "choice", reference = "customers.customer_id" }
+    customer_id = { reference = "customers.customer_id" }
+    country     = { derived = "(SELECT c.country FROM customers c WHERE c.customer_id = orders.customer_id)" }
     ordered_at  = { provider = "date", params = { from = "2025-01-01", to = "2025-12-31" } }
     amount      = { provider = "amount", distribution = "lognormal", params = { min = 5, max = 2000, median = 60, std_dev = 40 } }
 ```
@@ -131,7 +134,7 @@ rgen run --config shop.toml shop.duckdb
 
 Also:
 
-- **Timeseries**: entities × time buckets with random walks.
+- **Timeseries**: entities × time buckets with random walks, trends and seasonality.
 - **State machines**: lifecycle event logs such as trial → paid → churned.
 - **`[[attach]]`**: pull values from your own databases and files.
 - **`rgen scenarios`**: what-if variants of one config.

@@ -1,21 +1,21 @@
 # subscriptions.toml — trial -> paid -> churned lifecycles as an event log (state_machine mode).
-#   rgen run --config subscriptions.toml events.csv
+#   rgen run --config subscriptions.toml events.duckdb
+# The table always has three columns: account_id, event_at, state. Delays are in hours.
 [[tables]]
 name = "subscription_events"
 mode = "state_machine"
 rows = 3000   # number of accounts to simulate
+seed = 42
 
   [tables.state_machine]
   initial     = "trial"
   id_column   = "account_id"
   time_column = "event_at"
+  start       = "2025-01-01"   # each account starts its trial at a random time in [start, end]
+  end         = "2025-06-30"
   transitions = [
-    { from = "trial", to = "paid",    probability = 0.35, delay = { distribution = "normal", params = { center = "336.0", std_dev = "48.0", min = "24.0", max = "720.0" } } },
-    { from = "trial", to = "expired", probability = 0.65, delay = { distribution = "uniform", params = { min = "330.0", max = "340.0" } } },
-    { from = "paid",  to = "churned", probability = 0.25, delay = { distribution = "exponential", params = { lambda = "0.001" } } }
+    { from = "trial", to = "paid",    probability = 0.35, delay = { distribution = "normal", params = { center = 336, std_dev = 48, min = 24, max = 720 } } },
+    { from = "trial", to = "expired", probability = 0.65, delay = { distribution = "uniform", params = { min = 330, max = 340 } } },
+    { from = "paid",  to = "churned", probability = 0.25, delay = { distribution = "exponential", params = { lambda = 0.001 } } }
   ]
-
-  [tables.columns]
-  account_id = { provider = "uuid" }
-  event_at   = { provider = "timestamp" }
-  state      = { provider = "choice" }
+  # 75% of paid accounts never churn: probabilities out of "paid" sum to 0.25
