@@ -58,7 +58,7 @@ sql:CASE plan WHEN 'pro' THEN 49 ELSE 0 END as mrr
 
 ## Providers
 
-*Available Data Providers (101 total)*
+*Available Data Providers (103 total)*
 
 ### analytics
 
@@ -76,7 +76,7 @@ sql:CASE plan WHEN 'pro' THEN 49 ELSE 0 END as mrr
 
 - `bank_account()` — bank account number
 - `bank_name()` — bank name
-- `iban()` — IBAN
+- `iban()` — valid IBAN (check digits and format) for DE, GB, NL, AT, IE, CH, LU or DK; the fintech pack covers 55 countries
 
 ### colors
 
@@ -92,7 +92,7 @@ sql:CASE plan WHEN 'pro' THEN 49 ELSE 0 END as mrr
 - `literal(val)` — literal value
 - `rgb_hex()` — RGB color in hexadecimal format
 - `sentence(words)` — sentence with `words` (default 10) random words
-- `weighted(arr,weights)` — element from an array based on the weights
+- `weighted(arr,weights)` — element from `arr` chosen by `weights`, for example: weighted(['a','b'],[0.9,0.1]) (fractional weights work with literal lists)
 
 ### currency
 
@@ -107,10 +107,12 @@ sql:CASE plan WHEN 'pro' THEN 49 ELSE 0 END as mrr
 
 - `beta(α,β)` — value from Beta distribution (0-1 range) with parameters `α` and `β`
 - `exponential(λ)` — value from exponential distribution with rate `λ`
+- `gamma(shape,scale)` — value from Gamma distribution with shape `shape` and scale `scale` (mean = shape*scale)
 - `lognormal(μ,σ)` — value from lognormal distribution with given mean `μ` and standard deviation `σ`
-- `normal(μ,σ)` — value from a normal distribution with given mean `μ` and standard deviation `σ`
+- `normal(μ,σ)` — value from a normal distribution with mean `μ` and standard deviation `σ` (standard normal when called with no arguments)
+- `normal()` — value from a normal distribution with mean `μ` and standard deviation `σ` (standard normal when called with no arguments)
 - `pareto(xmin,α)` — value from Pareto distribution with minimum value `xmin` and shape `α`
-- `poisson(λ)` — approximate random value from Poisson distribution with parameter `λ`
+- `poisson(λ)` — random value from Poisson distribution with rate `λ` (mean = variance = λ)
 - `uniform(a,b)` — value from uniform distribution between `a` and `b`
 - `weibull(shape,scale)` — value from Weibull distribution with shape `shape` and scale `scale`
 - `zipf(n,alpha)` — power-law integer (Zipf) with n ranks and exponent alpha (e.g. alpha=1.0)
@@ -126,7 +128,7 @@ sql:CASE plan WHEN 'pro' THEN 49 ELSE 0 END as mrr
 
 ### impurity
 
-- `impure_date(val,factor)` — null / future date / past date / DD/MM/YYYY format
+- `impure_date(val,factor)` — null / date shifted 1-10 years forward / backward / DD/MM/YYYY format
 - `impure_email(val,factor)` — null / missing @ / double domain / username only
 - `impure_num(val,factor)` — null / negative / 100x outlier / zero
 - `impure_str(val,factor)` — null / UPPER / trailing whitespace / truncation

@@ -72,7 +72,7 @@ rgen run -n 1000 -p "uuid;name;email" users.csv
 ## Quickstart
 
 ```bash
-rgen providers                         # 101 built-in providers, by category
+rgen providers                         # 103 built-in providers, by category
 rgen providers --search email          # find one
 rgen run --preview -p "name;iso2;ip4"  # look before you write
 
