@@ -3,7 +3,10 @@
 #
 # Copies skills/rgen into your Claude skills directory
 # (~/.claude/skills by default, or $CLAUDE_CONFIG_DIR/skills). Any existing
-# copy is backed up to <name>.bak-<timestamp> before it is replaced.
+# copy is moved to a sibling folder, <skills dir>/../skill-backups/<name>-<timestamp>,
+# before it is replaced. Backups must stay out of the skills folder: Claude Code
+# loads every folder there, so a backup would show up as a second, stale skill.
+# The 3 most recent backups are kept.
 #
 # Usage:
 #   ./install-skills.sh            install into the default location
@@ -49,15 +52,32 @@ if [ ! -d "$src/rgen" ]; then
 fi
 
 mkdir -p "$dest"
+dest=$(cd "$dest" && pwd)
+backups="$(dirname "$dest")/skill-backups"
 stamp=$(date +%Y%m%d%H%M%S)
 
 for s in $skills; do
+	# Earlier versions of this script left <name>.bak-<timestamp> inside the skills
+	# folder, where Claude Code loads them as extra skills. Move them out.
+	for old in "$dest/$s".bak-*; do
+		[ -e "$old" ] || continue
+		mkdir -p "$backups"
+		mv "$old" "$backups/$s-${old##*.bak-}"
+		echo "moved old backup $(basename "$old") -> $backups/"
+	done
 	if [ -e "$dest/$s" ]; then
-		mv "$dest/$s" "$dest/$s.bak-$stamp"
-		echo "backed up existing $s -> $s.bak-$stamp"
+		mkdir -p "$backups"
+		mv "$dest/$s" "$backups/$s-$stamp"
+		echo "backed up existing $s -> $backups/$s-$stamp"
 	fi
 	cp -R "$src/$s" "$dest/$s"
 	echo "installed $s -> $dest/$s"
+	# keep the 3 most recent backups of this skill (names sort by timestamp)
+	if [ -d "$backups" ]; then
+		ls -1d "$backups/$s"-[0-9]* 2>/dev/null | sort -r | tail -n +4 | while IFS= read -r stale; do
+			rm -rf "$stale"
+		done
+	fi
 done
 
 echo
