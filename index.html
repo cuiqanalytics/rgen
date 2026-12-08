@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>rgen — realistic test data</title>
-<meta name="description" content="rgen generates realistic synthetic data from one command: 101 providers, foreign keys that join, time series, lifecycles and digital twins of real datasets. CSV, JSON, Parquet, Excel, DuckDB, SQLite. A browser editor (rgen ui) if you prefer clicking. Data packs add industry data: fintech, healthcare, insurance, logistics, retail, telecom and more.">
+<meta name="description" content="rgen generates realistic synthetic data from one command: 101 providers, foreign keys that join, time series, lifecycles and digital twins of real datasets. CSV, JSON, Parquet, Excel, DuckDB, SQLite. A browser editor (rgen ui) if you prefer clicking. Native on Linux, macOS and Windows. Data packs add industry data: fintech, healthcare, insurance, logistics, retail, telecom and more.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://cuiqanalytics.github.io/rgen/">
 <meta property="og:title" content="rgen — realistic test data, one command">
@@ -68,19 +68,24 @@
 
       <div id="install" class="install" data-tabs>
         <div class="tabs" role="tablist" aria-label="Install method">
-          <button role="tab" id="tab-linux" aria-controls="pane-linux" aria-selected="true">Linux</button>
-          <button role="tab" id="tab-docker" aria-controls="pane-docker" aria-selected="false" tabindex="-1">Docker (macOS, Windows)</button>
+          <button role="tab" id="tab-linux" aria-controls="pane-linux" aria-selected="true">macOS &amp; Linux</button>
+          <button role="tab" id="tab-win" aria-controls="pane-win" aria-selected="false" tabindex="-1">Windows</button>
+          <button role="tab" id="tab-docker" aria-controls="pane-docker" aria-selected="false" tabindex="-1">Docker</button>
         </div>
         <div role="tabpanel" id="pane-linux" aria-labelledby="tab-linux" class="cmd">
           <code><span class="sigil" aria-hidden="true">$</span>curl -fsSL https://cuiqanalytics.github.io/rgen/install.sh | sh</code>
           <button class="copy" data-copy="curl -fsSL https://cuiqanalytics.github.io/rgen/install.sh | sh">Copy</button>
+        </div>
+        <div role="tabpanel" id="pane-win" aria-labelledby="tab-win" class="cmd" hidden>
+          <code><span class="sigil" aria-hidden="true">&gt;</span>irm https://cuiqanalytics.github.io/rgen/install.ps1 | iex</code>
+          <button class="copy" data-copy="irm https://cuiqanalytics.github.io/rgen/install.ps1 | iex">Copy</button>
         </div>
         <div role="tabpanel" id="pane-docker" aria-labelledby="tab-docker" class="cmd" hidden>
           <code><span class="sigil" aria-hidden="true">$</span>docker pull ghcr.io/cuiqanalytics/rgen</code>
           <button class="copy" data-copy="docker pull ghcr.io/cuiqanalytics/rgen">Copy</button>
         </div>
       </div>
-      <p class="install-note">Free, with no row limits. No account, no telemetry.</p>
+      <p class="install-note">Free, with no row limits. macOS and Linux on Apple silicon, arm64 or x86-64; Windows on x86-64, in PowerShell. No admin rights, no account, no telemetry.</p>
     </div>
 
     <figure class="board" aria-label="A Galton board: beads drop through pegs at random and pile up into a bell curve">
@@ -444,7 +449,9 @@ Generating synthetic twin → twin.duckdb
       <details><summary>Can I use the data commercially?</summary><p>Yes. The data you generate is yours: put it in demos, tests, docs or products. <code>rgen packs info &lt;pack&gt;</code> lists the public sources inside each pack and their licenses.</p></details>
       <details><summary>Does rgen need internet access or an account?</summary><p>No. It's a single binary that runs offline, and pack licenses are verified offline too. No telemetry.</p></details>
       <details><summary>Is there a graphical interface?</summary><p>Yes. <code>rgen ui</code> opens an editor in your browser: search the providers, add and reorder columns, preview rows, then save the file. It runs on your machine, listens only on localhost and needs no internet. <code>--port</code> changes the port (default 7842).</p></details>
-      <details><summary>Does it run on macOS and Windows?</summary><p>The native binary is for Linux (x86-64). On macOS and Windows, use the Docker image: <code>docker pull ghcr.io/cuiqanalytics/rgen</code>.</p></details>
+      <details><summary>Does it run on macOS and Windows?</summary><p>Yes. There are native builds for macOS and Linux (Apple silicon, arm64 or x86-64) and Windows (x86-64). On macOS and Linux, <code>install.sh</code> puts rgen and its DuckDB library in <code>~/.local/lib/rgen</code> and links <code>~/.local/bin/rgen</code>. On Windows, <code>install.ps1</code> puts them in <code>%LOCALAPPDATA%\rgen</code> and adds that folder to your PATH. Neither needs admin rights. The Docker image is still there: <code>docker pull ghcr.io/cuiqanalytics/rgen</code>.</p></details>
+      <details><summary>How do I upgrade or uninstall?</summary><p>To upgrade, run the install command again: it replaces the old version with the latest release. To uninstall on macOS or Linux, run <code>rm -rf ~/.local/lib/rgen ~/.local/bin/rgen</code>. On Windows, delete <code>%LOCALAPPDATA%\rgen</code> and remove it from your user PATH. rgen keeps its lookup data and installed packs in <code>~/.local/share/rgen</code> (<code>%USERPROFILE%\.local\share\rgen</code> on Windows); delete that folder too to remove everything.</p></details>
+      <details><summary>Can I install it by hand?</summary><p>Yes. Download the archive for your platform from the <a href="https://github.com/cuiqanalytics/rgen/releases/latest">latest release</a>, check it against <code>SHA256SUMS</code>, unpack it anywhere and run <code>rgen</code> from that folder. Keep the DuckDB library next to it: rgen looks for it there. On macOS, a browser download is quarantined, so clear that first: <code>xattr -dr com.apple.quarantine rgen-cli-macos-*</code>.</p></details>
       <details><summary>Are the IDs and bank numbers valid?</summary><p>Pack identifiers pass the same checks real systems use: Luhn for cards, IBAN mod-97 with national check digits, US routing numbers, CLABE, and the check digits of RUT, CUIT, CURP, RFC, CPF, CNPJ, NIT, RUC and CI. We test them against python-stdnum and schwifty on every pack build.</p></details>
       <details><summary>What happens when a pack license expires?</summary><p>That pack stops loading. Everything else keeps working, and data you already generated is unaffected.</p></details>
       <details><summary>How do I buy a pack?</summary><p>Email <a href="mailto:rodrigo.abt@gmail.com?subject=rgen%20data%20pack">rodrigo.abt@gmail.com</a> with the pack you want. You'll get a license key and the pack file, usually within a business day. Card checkout is coming.</p></details>
@@ -459,7 +466,7 @@ Generating synthetic twin → twin.duckdb
   <div class="wrap footer-grid">
     <div>
       <p class="brand"><img src="brand/icon-rgen.svg" alt="" width="28" height="28">rgen</p>
-      <p class="footer-note">Realistic test data, one command or a browser editor. Linux binary and Docker image.</p>
+      <p class="footer-note">Realistic test data, one command or a browser editor. Linux, macOS and Windows.</p>
     </div>
     <div class="cmd">
       <code><span class="sigil" aria-hidden="true">$</span>curl -fsSL https://cuiqanalytics.github.io/rgen/install.sh | sh</code>

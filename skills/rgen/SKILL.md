@@ -5,8 +5,8 @@ description: Use when the user wants fake, synthetic, mock, seed or test data â€
 
 # Generating data with rgen
 
-rgen is a DuckDB-powered synthetic data generator (single Linux binary, or the
-`ghcr.io/cuiqanalytics/rgen` Docker image). Output format comes from the output file's
+rgen is a DuckDB-powered synthetic data generator (a single binary for Linux, macOS and
+Windows, or the `ghcr.io/cuiqanalytics/rgen` Docker image). Output format comes from the output file's
 extension: `.csv` `.json` `.parquet` `.xlsx` for one table. For multi-table configs,
 `.duckdb`/`.db`/`.sqlite` is one database file. `x.parquet` / `x.json` / anything else is a
 folder with one Parquet / JSON / CSV file per table.

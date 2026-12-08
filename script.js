@@ -26,7 +26,7 @@
         select(next); next.focus();
       });
     });
-    if (/Mac|Win/.test(navigator.platform || '')) select(tabs[1]);
+    if (/Win/.test(navigator.platform || '')) select(tabs[1]);
   });
 
   // ---------- copy buttons ----------

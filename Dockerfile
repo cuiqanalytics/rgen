@@ -1,6 +1,6 @@
 # rgen, containerized. No binary lives in this repo — the image fetches the same Linux
 # release tarball install.sh does, so `docker build` works from a clean checkout.
-# To build from a local ./release.sh output instead:
+# To build from a local release archive instead (the release workflow's linux-x86_64 artifact):
 #   docker build --build-arg RGEN_TARBALL=dist/rgen-cli-linux-x86_64.tar.gz -t rgen .
 FROM debian:trixie-slim AS fetch
 ARG RGEN_TARBALL=
@@ -14,14 +14,14 @@ RUN if [ -n "${RGEN_TARBALL}" ]; then tar xzf /tmp/local-src -C /opt; \
     && mv /opt/rgen-cli-linux-x86_64 /opt/rgen
 
 # The binary is dynamically linked against glibc (static glibc breaks vduckdb's dlopen() of
-# libduckdb.so), so this image's glibc must be >= the release build machine's. That machine
-# runs Debian trixie (glibc 2.41); bump this if it ever moves.
+# libduckdb), so this image's glibc must be >= the release build machine's. Releases are built
+# on Ubuntu 22.04 (glibc 2.35) by the release workflow; bump this if that ever moves past trixie.
 FROM debian:trixie-slim
 LABEL org.opencontainers.image.source="https://github.com/cuiqanalytics/rgen"
-COPY --from=fetch /opt/rgen/bin /usr/local/lib/rgen/bin
-RUN chmod +x /usr/local/lib/rgen/bin/rgen
-ENV LIBDUCKDB_DIR=/usr/local/lib/rgen/bin
-ENV PATH="/usr/local/lib/rgen/bin:${PATH}"
+# rgen finds the libduckdb that sits next to it, so no LIBDUCKDB_DIR is needed.
+COPY --from=fetch /opt/rgen /usr/local/lib/rgen
+RUN chmod +x /usr/local/lib/rgen/rgen
+ENV PATH="/usr/local/lib/rgen:${PATH}"
 
 # The lookup database (names, cities, companies...) is embedded in the binary and unpacked
 # to $HOME/.local/share/rgen on first run. Do that once at build time, under a fixed HOME

@@ -19,26 +19,30 @@ rgen run -n 1000 -p "uuid;first_name;last_name;email_from_name(first_name,last_n
 
 ## Install
 
-**Linux (x86_64):**
+**macOS and Linux** (Apple silicon, arm64 or x86-64):
 
 ```bash
 curl -fsSL https://cuiqanalytics.github.io/rgen/install.sh | sh
 ```
 
 No root needed. It unpacks to `~/.local/lib/rgen` and links `rgen` at `~/.local/bin/rgen`.
-Re-run it to upgrade in place.
 
-To install by hand instead:
+**Windows** (x86-64), in PowerShell:
 
-```bash
-curl -fsSL https://github.com/cuiqanalytics/rgen/releases/latest/download/rgen-cli-linux-x86_64.tar.gz | tar xz
-cd rgen-cli-linux-x86_64
-./rgen --version
+```powershell
+irm https://cuiqanalytics.github.io/rgen/install.ps1 | iex
 ```
 
-`./rgen` is a small launcher that points the binary at the bundled DuckDB library. **Run
-the launcher, not `bin/rgen`**, and keep `bin/` together. To put it on your `PATH`:
-`ln -s "$PWD/rgen" ~/.local/bin/rgen`.
+No admin rights needed. It unpacks to `%LOCALAPPDATA%\rgen` and adds that folder to your user
+PATH.
+
+Re-run either command to upgrade in place.
+
+To install by hand instead, download the archive for your platform from the
+[latest release](https://github.com/cuiqanalytics/rgen/releases/latest), check it against
+`SHA256SUMS`, unpack it anywhere and run `rgen` from that folder. Keep the DuckDB library next
+to it: rgen looks for it there. On macOS, clear the browser's quarantine flag first:
+`xattr -dr com.apple.quarantine rgen-cli-macos-*`.
 
 ---
 
@@ -213,10 +217,10 @@ Licenses are checked offline. Details, sample rows and FAQ:
 ## What's in the download
 
 ```
-rgen                  ← run this
-bin/rgen              the binary (lookup data embedded)
-bin/libduckdb.so      matching DuckDB build
-bin/DUCKDB_VERSION    e.g. "v1.5.6"
+rgen                  the binary (rgen.exe on Windows; lookup data embedded)
+libduckdb.so          matching DuckDB build (libduckdb.dylib on macOS, libduckdb.dll on Windows)
+DUCKDB_VERSION        e.g. "v1.5.6"
+VERSION               the rgen version
 install-skills.sh     install the Claude Code skill (install-skills.ps1 on Windows)
 examples/             ready-to-run commands and configs
 skills/rgen/          the Claude Code skill
